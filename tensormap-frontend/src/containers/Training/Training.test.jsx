@@ -551,7 +551,7 @@ describe("Training page dataset quality gating", () => {
   });
 });
 
-describe("Training History loss label formatting", () => {
+describe("Model configurations loss label formatting", () => {
   const SUPPORTED_LOSS_CASES = [
     ["sparse_categorical_crossentropy", "Sparse Categorical Crossentropy"],
     ["categorical_crossentropy", "Categorical Crossentropy"],
@@ -567,7 +567,7 @@ describe("Training History loss label formatting", () => {
     getTrainingJobs.mockResolvedValue({ data: { data: [] } });
   });
 
-  it("formats all supported classification and regression losses in the Training History table", async () => {
+  it("formats all supported classification and regression losses in the model configurations table", async () => {
     const historyRows = [
       ...SUPPORTED_LOSS_CASES.map(([loss], idx) => ({
         id: idx + 1,
@@ -607,7 +607,7 @@ describe("Training History loss label formatting", () => {
 
     renderTraining();
 
-    const table = await screen.findByRole("table", { name: "Training history" });
+    const table = await screen.findByRole("table", { name: "Model configurations" });
     for (const [idx, [rawLoss, expectedLabel]] of SUPPORTED_LOSS_CASES.entries()) {
       const row = within(table)
         .getByText(`model_${idx + 1}`)

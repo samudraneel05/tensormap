@@ -1283,23 +1283,23 @@ export default function Training() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Training History</CardTitle>
+          <CardTitle>Model Configurations</CardTitle>
         </CardHeader>
         <CardContent>
           {isHistoryLoading ? (
-            <div className="text-center text-muted-foreground py-8">Loading history...</div>
+            <div className="text-center text-muted-foreground py-8">Loading configurations...</div>
           ) : trainingHistory.length === 0 ? (
             <div className="text-center text-muted-foreground py-8">
-              No training history available.
+              No model configurations available.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table
                 className="w-full text-sm text-left border-collapse"
-                aria-label="Training history"
+                aria-label="Model configurations"
               >
                 <caption className="sr-only">
-                  Training history table showing model info, epochs, optimizer, and metrics
+                  Model configurations table showing model info, epochs, optimizer, and metrics
                 </caption>
                 <thead className="bg-muted text-muted-foreground">
                   <tr>
