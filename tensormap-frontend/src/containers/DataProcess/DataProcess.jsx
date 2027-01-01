@@ -12,6 +12,7 @@ import FeatureDistributionPanel from "../../components/Process/FeatureDistributi
 import DatasetDriftPanel from "../../components/Process/DatasetDriftPanel";
 import DatasetSchemaPanel from "../../components/Process/DatasetSchemaPanel";
 import VIFMulticollinearityPanel from "../../components/Process/VIFMulticollinearityPanel";
+import ClassImbalancePanel from "../../components/Process/ClassImbalancePanel";
 import ImagePropertiesPanel from "../../components/Process/ImagePropertiesPanel";
 import { getAllFiles } from "../../services/FileServices";
 import { projectFiles } from "../../shared/atoms";
@@ -183,6 +184,17 @@ function DataProcess() {
                   </CardHeader>
                   <CardContent>
                     <VIFMulticollinearityPanel fileId={selectedFileId} />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Target Class Imbalance</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ClassImbalancePanel
+                      fileId={selectedFileId}
+                      fields={selectedFile?.fields || []}
+                    />
                   </CardContent>
                 </Card>
               </div>

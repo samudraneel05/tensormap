@@ -255,6 +255,28 @@ export const getFeatureDistribution = async (file_id) =>
     });
 
 /**
+ * Fetches class imbalance analysis for a target column of a dataset.
+ *
+ * Throws the axios error on failure so callers can surface the backend's
+ * detail message (e.g. when the target is a continuous regression variable).
+ *
+ * @param {string} fileId
+ * @param {string} targetField - Name of the target column.
+ * @returns {Promise<object>} Class imbalance report from the API.
+ */
+export const getClassImbalance = async (fileId, targetField) =>
+  axios
+    .get(`${urls.BACKEND_GET_CLASS_IMBALANCE}${fileId}`, {
+      params: { target_field: targetField },
+    })
+    .then((resp) => {
+      if (resp.data.success === true) {
+        return resp.data.data;
+      }
+      throw new Error(resp.data.message || "Failed to fetch class imbalance analysis");
+    });
+
+/**
  * Deletes an uploaded file by ID.
  *
  * @param {string} fileId
