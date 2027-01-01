@@ -45,7 +45,7 @@ def _resolve_safe_image_dir(upload_folder: str, disk_name: str) -> Path:
     return candidate
 
 
-def _scan_image_classes(image_dir: Path) -> tuple[list[dict[str, Any]], int, bool]:
+def scan_image_classes(image_dir: Path) -> tuple[list[dict[str, Any]], int, bool]:
     """Scan class subdirectories and count valid image files."""
     if image_dir.is_symlink() or not image_dir.is_dir():
         return [], 0, False
@@ -86,7 +86,7 @@ def _serialize_image_properties(data_file: DataFile, props: ImageProperties | No
     directory_exists = False
     try:
         image_dir = _resolve_safe_image_dir(upload_folder, data_file.disk_name)
-        classes, total_images, directory_exists = _scan_image_classes(image_dir)
+        classes, total_images, directory_exists = scan_image_classes(image_dir)
     except (OSError, ValueError) as e:
         logger.warning("Failed to scan image directory for file_id=%s: %s", data_file.id, e)
 

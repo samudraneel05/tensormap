@@ -18,7 +18,7 @@ from app.config import get_settings
 from app.models.data import DataFile, ImageProperties
 from app.models.ml import ModelBasic
 from app.models.training_job import TrainingJob, TrainingStatus
-from app.services.image_process import _scan_image_classes
+from app.services.image_process import scan_image_classes
 from app.shared.constants import (
     MODEL_GENERATION_LOCATION,
     MODEL_GENERATION_TYPE,
@@ -126,13 +126,13 @@ def compute_balanced_class_weights(y: Any) -> dict[int, float] | None:
 
 
 def compute_image_balanced_class_weights(directory: str) -> dict[int, float] | None:
-    """Compute balanced class weights for an image directory using ``_scan_image_classes``.
+    """Compute balanced class weights for an image directory using ``scan_image_classes``.
 
     Uses the same recursive, extension-filtered, symlink-safe scan as image
     preprocessing so nested subdirectories are counted and non-image files
     or symlinks do not skew class weights.
     """
-    classes, total_images, directory_exists = _scan_image_classes(Path(directory))
+    classes, total_images, directory_exists = scan_image_classes(Path(directory))
     if not directory_exists or len(classes) <= 1 or total_images <= 0:
         return None
 
@@ -679,7 +679,7 @@ def _run(model_name: str, db: Session, job_id: str | None = None, resume: bool =
             color_mode,
             label_mode,
         )
-        scanned_classes, _, _ = _scan_image_classes(Path(directory))
+        scanned_classes, _, _ = scan_image_classes(Path(directory))
         class_names = [cls["name"] for cls in scanned_classes if cls["count"] > 0]
         if len(class_names) < 2:
             raise ModelRunError(

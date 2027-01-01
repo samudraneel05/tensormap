@@ -484,6 +484,7 @@ class TestAddFileService:
             patch("app.services.data_upload.get_settings") as ms,
             patch("app.services.data_upload.os.makedirs"),
             patch("app.services.data_upload.zipfile.ZipFile") as mzf,
+            patch("app.services.data_upload.scan_image_classes", return_value=([{"name": "img", "count": 1}], 1, True)),
         ):
             ms.return_value.max_content_length = 200 * 1024 * 1024
             ms.return_value.upload_folder = str(tmp_path)
@@ -609,6 +610,7 @@ class TestAddFileService:
             patch("app.services.data_upload.os.remove") as mock_remove,
             patch("app.services.data_upload.shutil.rmtree") as mock_rmtree,
             patch("app.services.data_upload.zipfile.ZipFile") as mzf,
+            patch("app.services.data_upload.scan_image_classes", return_value=([{"name": "img", "count": 1}], 1, True)),
         ):
             ms.return_value.max_content_length = 200 * 1024 * 1024
             ms.return_value.upload_folder = str(tmp_path)
@@ -779,6 +781,63 @@ class TestAddFileService:
         assert "encrypted" in body["message"].lower()
         assert "corrupted" not in body["message"].lower()
         assert list(tmp_path.iterdir()) == []
+
+
+class TestZipSemanticValidation:
+    """Empty, imageless, and flat (no class subfolder) ZIPs must be rejected at upload."""
+
+    @staticmethod
+    def _write_zip(path, members):
+        with zipfile.ZipFile(path, "w") as zf:
+            for name, content in members.items():
+                zf.writestr(name, content)
+
+    def _make_fw(self, filename):
+        fw = MagicMock()
+        fw.filename = filename
+        fw.file.seek = MagicMock()
+        fw.file.tell = MagicMock(return_value=500)
+        return fw
+
+    def _upload_real_zip(self, tmp_path, members, filename="dataset.zip"):
+        db = MagicMock()
+        fw = self._make_fw(filename)
+        fw.save = MagicMock(side_effect=lambda p: self._write_zip(p, members))
+        with patch("app.services.data_upload.get_settings") as ms:
+            ms.return_value.max_content_length = 200 * 1024 * 1024
+            ms.return_value.upload_folder = str(tmp_path)
+            return add_file_service(db, fw)
+
+    # minimal valid PNG header bytes are enough — content is never decoded at upload
+    PNG = bytes([0x89, 0x50, 0x4E, 0x47])
+
+    def test_zip_with_class_images_accepted(self, tmp_path):
+        body, status = self._upload_real_zip(tmp_path, {"cats/a.png": self.PNG, "dogs/b.png": self.PNG})
+        assert status == 201, body["message"]
+
+    def test_wrapped_zip_with_class_images_accepted(self, tmp_path):
+        body, status = self._upload_real_zip(tmp_path, {"dataset/cats/a.png": self.PNG, "dataset/dogs/b.png": self.PNG})
+        assert status == 201, body["message"]
+
+    def test_empty_zip_rejected(self, tmp_path):
+        body, status = self._upload_real_zip(tmp_path, {})
+        assert status == 400
+        assert "No images found" in body["message"]
+
+    def test_imageless_zip_rejected(self, tmp_path):
+        body, status = self._upload_real_zip(tmp_path, {"readme.txt": "hello", "data/notes.csv": "a,b"})
+        assert status == 400
+        assert "No images found" in body["message"]
+
+    def test_flat_zip_without_class_subfolders_rejected(self, tmp_path):
+        body, status = self._upload_real_zip(tmp_path, {"a.png": self.PNG, "b.png": self.PNG})
+        assert status == 400
+        assert "class subfolders" in body["message"]
+
+    def test_class_folders_without_images_rejected(self, tmp_path):
+        body, status = self._upload_real_zip(tmp_path, {"cats/readme.txt": "x"})
+        assert status == 400
+        assert "No images found" in body["message"]
 
 
 class TestGetAllFilesService:

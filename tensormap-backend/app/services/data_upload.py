@@ -7,7 +7,7 @@ import tempfile
 import uuid as uuid_pkg
 import zipfile
 import zlib
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import pandas as pd
@@ -19,7 +19,7 @@ from werkzeug.utils import secure_filename
 from app.config import get_settings
 from app.models import DataFile, DataProcess, ImageProperties, ModelBasic
 from app.models.project import Project
-from app.services.image_process import ALLOWED_IMAGE_EXTENSIONS
+from app.services.image_process import ALLOWED_IMAGE_EXTENSIONS, scan_image_classes
 from app.shared.csv_columns import read_csv_columns
 from app.shared.logging_config import get_logger
 from app.utils.df_cache import invalidate_csv_cache
@@ -173,6 +173,15 @@ def add_file_service(db: Session, file_wrapper: Any, project_id: uuid_pkg.UUID |
                     os.rename(os.path.join(extract_path, wrapper), class_root)
                     shutil.rmtree(extract_path)
                     os.rename(class_root, extract_path)
+
+            _, total_images, _ = scan_image_classes(Path(extract_path))
+            if total_images == 0:
+                return _resp(
+                    400,
+                    False,
+                    "No images found in class subfolders. Organize the ZIP as one subfolder per class, "
+                    "with image files (.png, .jpg, .jpeg, .bmp, .gif) inside each subfolder.",
+                )
             success = True
         except RuntimeError as exc:
             msg = str(exc).lower()
