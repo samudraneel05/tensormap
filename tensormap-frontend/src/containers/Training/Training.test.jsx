@@ -12,6 +12,7 @@ vi.mock("../../services/ModelServices", () => ({
   resumeModelTraining: vi.fn(),
   getTrainingHistory: vi.fn(),
   updateTrainingConfig: vi.fn(),
+  getTrainingConfig: vi.fn().mockResolvedValue({ success: false, data: null }),
   deleteModel: vi.fn(),
 }));
 
@@ -47,6 +48,7 @@ vi.mock("@/components/training/ReproducibilityDetails", () => ({ default: () => 
 
 import {
   deleteModel,
+  getTrainingConfig,
   getTrainingHistory,
   runModel,
   updateTrainingConfig,
@@ -92,6 +94,7 @@ describe("Training page loss function", () => {
     getTrainingHistory.mockResolvedValue([SAVED_MODEL]);
     getAllFiles.mockResolvedValue([CSV_FILE]);
     updateTrainingConfig.mockResolvedValue({ success: true });
+    getTrainingConfig.mockResolvedValue({ success: false, data: null });
     getDatasetQualityReport.mockResolvedValue({
       status: "clean",
       can_train: true,
@@ -320,6 +323,66 @@ describe("Training page dataset quality gating", () => {
     );
     await user.click(trainButton);
     await waitFor(() => expect(runModel).toHaveBeenCalledWith("demo", "p1"));
+  });
+
+  it("hydrates the form with the selected model's saved configuration", async () => {
+    const user = userEvent.setup();
+    getTrainingConfig.mockResolvedValue({
+      success: true,
+      data: {
+        model_name: "demo",
+        file_id: "file-1",
+        target_field: "sepal",
+        problem_type_id: 1,
+        training_split: 80,
+        optimizer: "adam",
+        metric: "accuracy",
+        loss: "sparse_categorical_crossentropy",
+        epochs: 7,
+        batch_size: 16,
+        class_weight_mode: "balanced",
+      },
+    });
+    renderTraining();
+    await selectSavedModel(user);
+
+    await waitFor(() => {
+      expect(getTrainingConfig).toHaveBeenCalledWith("demo", "p1");
+    });
+    // the backend stores split as a percentage; the form works in fractions
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText("Number of epochs")).toHaveValue(7);
+    });
+    expect(screen.getByPlaceholderText("Batch size")).toHaveValue(16);
+    expect(screen.getByPlaceholderText("e.g. 0.8")).toHaveValue(0.8);
+  });
+
+  it("leaves the form blank for a never-configured model", async () => {
+    const user = userEvent.setup();
+    getTrainingConfig.mockResolvedValue({
+      success: true,
+      data: {
+        model_name: "demo",
+        file_id: null,
+        target_field: null,
+        problem_type_id: null,
+        training_split: null,
+        optimizer: null,
+        metric: null,
+        loss: null,
+        epochs: null,
+        batch_size: null,
+        class_weight_mode: null,
+      },
+    });
+    renderTraining();
+    await selectSavedModel(user);
+
+    await waitFor(() => {
+      expect(getTrainingConfig).toHaveBeenCalled();
+    });
+    expect(screen.getByPlaceholderText("Number of epochs")).toHaveValue(null);
+    expect(screen.getByPlaceholderText("e.g. 0.8")).toHaveValue(null);
   });
 
   it("refreshes a failed run with its checkpoint without reloading the page", async () => {

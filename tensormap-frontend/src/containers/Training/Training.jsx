@@ -43,6 +43,7 @@ import {
   runModel,
   resumeModelTraining,
   getTrainingHistory,
+  getTrainingConfig,
   updateTrainingConfig,
   deleteModel,
 } from "../../services/ModelServices";
@@ -134,6 +135,7 @@ export default function Training() {
   const fetchModelsRef = useRef(null);
   const fetchIdRef = useRef(0);
   const fetchFilesIdRef = useRef(0);
+  const hydrateFetchIdRef = useRef(0);
   const [trainingHistory, setTrainingHistory] = useRecoilState(trainingHistoryAtom);
 
   // Training config state
@@ -209,6 +211,47 @@ export default function Training() {
   useEffect(() => {
     setModelList(modelList);
   }, [modelList, setModelList]);
+
+  // Hydrate the form with the selected model's saved configuration so users can
+  // inspect and edit it instead of re-entering everything from scratch.
+  useEffect(() => {
+    if (!selectedModel) return;
+    const fetchId = ++hydrateFetchIdRef.current;
+    getTrainingConfig(selectedModel, projectId).then((resp) => {
+      if (fetchId !== hydrateFetchIdRef.current) return;
+      if (!resp || !resp.success || !resp.data) return;
+      const saved = resp.data;
+      const blank = {
+        file_id: "",
+        target_field: "",
+        problem_type_id: "",
+        optimizer: "adam",
+        loss: "",
+        metric: "",
+        epochs: "",
+        batch_size: "",
+        training_split: "",
+        class_weight_mode: "none",
+      };
+      if (saved.problem_type_id == null) {
+        setTrainingConfig(blank);
+        return;
+      }
+      setTrainingConfig({
+        file_id: saved.file_id || "",
+        target_field: saved.target_field || "",
+        problem_type_id: saved.problem_type_id != null ? String(saved.problem_type_id) : "",
+        optimizer: saved.optimizer || "adam",
+        loss: saved.loss || "",
+        metric: saved.metric || "",
+        epochs: saved.epochs != null ? String(saved.epochs) : "",
+        batch_size: saved.batch_size != null ? String(saved.batch_size) : "",
+        // the backend stores the split as a percentage; the form uses a 0-1 fraction
+        training_split: saved.training_split != null ? String(saved.training_split / 100) : "",
+        class_weight_mode: saved.class_weight_mode === "balanced" ? "balanced" : "none",
+      });
+    });
+  }, [selectedModel, projectId]);
 
   const fetchModels = useCallback(() => {
     const fetchId = ++fetchIdRef.current;

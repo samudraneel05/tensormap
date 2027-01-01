@@ -24,6 +24,7 @@ from app.services.deep_learning import (
     get_model_architecture_service,
     get_model_count_service,
     get_model_graph_service,
+    get_training_config_service,
     get_training_history_service,
     model_save_service,
     model_validate_service,
@@ -65,6 +66,17 @@ def save_model(request: ModelSaveRequest, db: Session = Depends(get_db)):
     body, status_code = model_save_service(
         db, incoming=request.model.model_dump(), model_name=request.model_name, project_id=request.project_id
     )
+    return JSONResponse(status_code=status_code, content=body)
+
+
+@router.get("/model/training-config")
+def get_training_config(
+    model_name: str = Query(),
+    project_id: uuid_pkg.UUID | None = Query(None),
+    db: Session = Depends(get_db),
+):
+    """Return the stored training configuration for a saved model."""
+    body, status_code = get_training_config_service(db, model_name=model_name, project_id=project_id)
     return JSONResponse(status_code=status_code, content=body)
 
 

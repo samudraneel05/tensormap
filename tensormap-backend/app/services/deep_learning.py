@@ -453,6 +453,39 @@ def _parse_positive_int(val: Any, field_name: str) -> tuple[int | None, str | No
     return num, None
 
 
+def get_training_config_service(db: Session, model_name: str, project_id: uuid_pkg.UUID | None = None) -> tuple:
+    """Read the stored training configuration of a saved model.
+
+    Unset fields come back as None so clients can tell a never-configured
+    model apart from a fully configured one.
+    """
+    stmt = select(ModelBasic).where(ModelBasic.model_name == model_name)
+    if project_id is not None:
+        stmt = stmt.where(ModelBasic.project_id == project_id)
+    model = db.exec(stmt).first()
+    if not model:
+        return _resp(404, False, "Model not found")
+
+    return _resp(
+        200,
+        True,
+        "Training configuration retrieved",
+        {
+            "model_name": model.model_name,
+            "file_id": str(model.file_id) if model.file_id else None,
+            "target_field": model.target_field,
+            "problem_type_id": model.model_type,
+            "training_split": model.training_split,
+            "optimizer": model.optimizer,
+            "metric": model.metric,
+            "epochs": model.epochs,
+            "batch_size": model.batch_size,
+            "loss": model.loss,
+            "class_weight_mode": model.class_weight_mode,
+        },
+    )
+
+
 def update_training_config_service(
     db: Session, model_name: str, config: dict, project_id: uuid_pkg.UUID | None = None
 ) -> tuple:

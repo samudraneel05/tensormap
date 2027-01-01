@@ -143,6 +143,20 @@ export const saveModel = async (data) =>
       return { success: false, message: "Unknown error occurred" };
     });
 
+export const getTrainingConfig = async (modelName, projectId) =>
+  axios
+    .get(urls.BACKEND_UPDATE_TRAINING_CONFIG, {
+      params: { model_name: modelName, ...(projectId && { project_id: projectId }) },
+    })
+    .then((resp) => resp.data)
+    .catch((err) => {
+      logger.error(err);
+      if (err.response && err.response.data) {
+        return err.response.data;
+      }
+      return { success: false, message: "Unknown error occurred" };
+    });
+
 export const updateTrainingConfig = async (data) =>
   axios
     .patch(urls.BACKEND_UPDATE_TRAINING_CONFIG, data)
