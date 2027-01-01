@@ -125,6 +125,14 @@ export function listTuningSessions(modelName: string, projectId?: string) {
   });
 }
 
+/** Estimate per-trial training seconds for a model, from its job history. */
+export function getTuningEstimate(modelName: string, projectId?: string) {
+  return axios.get<{ success: boolean; data: { per_trial_seconds: number } }>(
+    `${urls.BACKEND_MODEL_TUNING}/estimate`,
+    { params: { model_name: modelName, project_id: projectId || undefined } },
+  );
+}
+
 /** Get the full status of a tuning session. */
 export function getTuningSession(tuningId: string) {
   return axios.get<{ success: boolean; data: TuningSessionDetail }>(

@@ -175,7 +175,32 @@ def list_tuning_sessions(
                 "completed_at": isoformat_utc(ts.completed_at),
             }
         )
+
     return JSONResponse(status_code=200, content=_envelope("Tuning sessions retrieved", data))
+
+
+@router.get("/tuning/estimate")
+def estimate_tuning_duration(
+    model_name: str = Query(...),
+    project_id: uuid_pkg.UUID | None = Query(None, description="Optional project ID to scope model lookup."),
+    db: Session = Depends(get_db),
+) -> JSONResponse:
+    """Estimate per-trial training time in seconds from the model's job history.
+
+    Falls back to a default when the model has never completed a job, so the UI
+    can show an estimate before the first tuning session is started.
+    """
+    model_stmt = select(ModelBasic).where(ModelBasic.model_name == model_name)
+    if project_id is not None:
+        model_stmt = model_stmt.where(ModelBasic.project_id == project_id)
+    model = db.exec(model_stmt).first()
+    if model is None:
+        raise AppException(404, "Model not found")
+
+    per_trial_seconds = tuning_service.estimate_session_duration(model.id, 1)
+    return JSONResponse(
+        status_code=200, content=_envelope("Tuning duration estimate", {"per_trial_seconds": per_trial_seconds})
+    )
 
 
 @router.get("/tuning/{tuning_id}")

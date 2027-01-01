@@ -14,6 +14,7 @@ import {
   cancelTuning,
   applyBestParams,
   getTuningSession,
+  getTuningEstimate,
   listTuningSessions,
   TuningSearchSpace,
   TuningSessionDetail,
@@ -198,12 +199,30 @@ export default function TuningContainer({ modelName, projectId }: TuningContaine
     setError(null);
   }, []);
 
+  const [perTrialSeconds, setPerTrialSeconds] = useState(120);
+
+  useEffect(() => {
+    let cancelled = false;
+    setPerTrialSeconds(120);
+    getTuningEstimate(modelName, projectId)
+      .then((res) => {
+        if (!cancelled && res.data?.data?.per_trial_seconds) {
+          setPerTrialSeconds(res.data.data.per_trial_seconds);
+        }
+      })
+      .catch(() => {
+        // keep the fallback estimate; the form stays usable without history
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [modelName, projectId]);
+
   const estimateTime = useCallback(
     (space: TuningSearchSpace, strategy: string, maxTrials: number) => {
-      // Simple estimate: 2 minutes per trial
-      return maxTrials * 120;
+      return maxTrials * perTrialSeconds;
     },
-    [],
+    [perTrialSeconds],
   );
 
   return (

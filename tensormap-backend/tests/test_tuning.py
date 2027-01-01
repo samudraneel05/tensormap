@@ -488,6 +488,33 @@ class TestStartTuning:
         assert data["estimated_seconds"] > 0
         assert data["n_trials"] == 4
 
+    def test_estimate_endpoint_default_without_history(self, client, db_session):
+        """GET /tuning/estimate returns a positive default when the model has no completed jobs."""
+        _seed_model(db_session, "tuning_model")
+        resp = client.get(f"{BASE}/tuning/estimate", params={"model_name": "tuning_model"})
+        assert resp.status_code == 200
+        data = resp.json()["data"]
+        assert data["per_trial_seconds"] > 0
+
+    def test_estimate_endpoint_uses_job_history(self, client, db_session):
+        """Per-trial estimate reflects the most recent completed job's wall-clock time."""
+        model = _seed_model(db_session, "tuning_model")
+        job = TrainingJob(
+            model_id=model.id,
+            status=TrainingStatus.COMPLETED,
+            started_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC),
+            completed_at=datetime(2026, 1, 1, 12, 2, 30, tzinfo=UTC),
+        )
+        db_session.add(job)
+        db_session.commit()
+        resp = client.get(f"{BASE}/tuning/estimate", params={"model_name": "tuning_model"})
+        assert resp.status_code == 200
+        assert resp.json()["data"]["per_trial_seconds"] == 150
+
+    def test_estimate_endpoint_unknown_model_404(self, client, db_session):
+        resp = client.get(f"{BASE}/tuning/estimate", params={"model_name": "ghost"})
+        assert resp.status_code == 404
+
     def test_grid_search_post_400_too_many(self, client, db_session):
         """Grid search with >50 combos returns 400."""
         _seed_model(db_session, "tuning_model")

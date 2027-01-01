@@ -11,6 +11,7 @@ vi.mock("@/services/tuningService", () => ({
   cancelTuning: vi.fn(),
   applyBestParams: vi.fn(),
   getTuningSession: vi.fn(),
+  getTuningEstimate: vi.fn(),
   listTuningSessions: vi.fn(),
   subscribeToTuning: vi.fn((_id, handler) => {
     progressHandler = handler;
@@ -22,6 +23,7 @@ vi.mock("@/services/tuningService", () => ({
 import {
   startTuning,
   getTuningSession,
+  getTuningEstimate,
   listTuningSessions,
   subscribeToTuning,
 } from "@/services/tuningService";
@@ -50,6 +52,9 @@ describe("TuningContainer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     progressHandler = null;
+    vi.mocked(getTuningEstimate).mockResolvedValue({
+      data: { data: { per_trial_seconds: 42 } },
+    });
     vi.mocked(listTuningSessions).mockResolvedValue({
       data: { success: true, data: [] },
     } as any);
