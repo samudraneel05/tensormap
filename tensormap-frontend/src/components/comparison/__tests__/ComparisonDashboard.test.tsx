@@ -97,6 +97,107 @@ describe("ComparisonDashboard", () => {
     });
   });
 
+  it("hides the accuracy tab when runs have no accuracy metrics", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTrainingJobs).mockResolvedValue({
+      data: {
+        success: true,
+        data: [
+          {
+            job_id: "job-reg11111",
+            model_id: 1,
+            status: "completed",
+            started_at: "2026-11-24T10:00:00Z",
+            completed_at: "2026-11-24T10:05:00Z",
+          },
+        ],
+      },
+    } as any);
+
+    // regression-style payload: loss only, no accuracy keys anywhere
+    vi.mocked(compareJobs).mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          metric: "val_loss",
+          jobs: [
+            {
+              job_id: "job-reg11111",
+              hyperparams: { optimizer: "adam" },
+              status: "completed",
+              started_at: "2026-11-24T10:00:00Z",
+              completed_at: "2026-11-24T10:05:00Z",
+              metrics: [{ epoch: 1, loss: 0.4, val_loss: 0.5 }],
+            },
+          ],
+        },
+      },
+    } as any);
+
+    render(<ComparisonDashboard modelName="reg_net" />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/job-reg1/)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getAllByRole("checkbox")[0]);
+
+    await waitFor(() => {
+      expect(screen.getByText("Comparison Summary")).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("tab", { name: "Validation Accuracy" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Validation Loss" })).toBeInTheDocument();
+  });
+
+  it("shows the accuracy tab when runs record accuracy", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getTrainingJobs).mockResolvedValue({
+      data: {
+        success: true,
+        data: [
+          {
+            job_id: "job-clf11111",
+            model_id: 1,
+            status: "completed",
+            started_at: "2026-11-24T10:00:00Z",
+            completed_at: "2026-11-24T10:05:00Z",
+          },
+        ],
+      },
+    } as any);
+
+    vi.mocked(compareJobs).mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          metric: "val_loss",
+          jobs: [
+            {
+              job_id: "job-clf11111",
+              hyperparams: { optimizer: "adam" },
+              status: "completed",
+              started_at: "2026-11-24T10:00:00Z",
+              completed_at: "2026-11-24T10:05:00Z",
+              metrics: [{ epoch: 1, loss: 0.4, accuracy: 0.7, val_loss: 0.5, val_accuracy: 0.6 }],
+            },
+          ],
+        },
+      },
+    } as any);
+
+    render(<ComparisonDashboard modelName="clf_net" />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/job-clf1/)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getAllByRole("checkbox")[0]);
+
+    await waitFor(() => {
+      expect(screen.getByRole("tab", { name: "Validation Accuracy" })).toBeInTheDocument();
+    });
+  });
+
   it("resets selected jobs when modelName changes", async () => {
     const user = userEvent.setup();
     vi.mocked(getTrainingJobs).mockResolvedValue({

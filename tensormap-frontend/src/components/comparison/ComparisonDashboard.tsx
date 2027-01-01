@@ -136,6 +136,17 @@ export default function ComparisonDashboard({ modelName }: ComparisonDashboardPr
   const resolveAccuracyMetric = (metric: any): number | undefined =>
     metric?.val_accuracy ?? metric?.accuracy;
 
+  // Regression runs record no accuracy at all; hide the meaningless tab for them.
+  const hasAccuracyData = comparisonData.some((job) =>
+    job.metrics.some((m) => resolveAccuracyMetric(m) != null),
+  );
+
+  useEffect(() => {
+    if (!hasAccuracyData && activeMetric === "accuracy" && comparisonData.length > 0) {
+      setActiveMetric("loss");
+    }
+  }, [hasAccuracyData, activeMetric, comparisonData.length]);
+
   // Prepare chart data
   const chartData =
     comparisonData.length > 0
@@ -317,8 +328,10 @@ export default function ComparisonDashboard({ modelName }: ComparisonDashboardPr
                 onValueChange={(v) => setActiveMetric(v as "loss" | "accuracy")}
               >
                 <TabsList>
-                  <TabsTrigger value="loss">Loss</TabsTrigger>
-                  <TabsTrigger value="accuracy">Accuracy</TabsTrigger>
+                  <TabsTrigger value="loss">Validation Loss</TabsTrigger>
+                  {hasAccuracyData && (
+                    <TabsTrigger value="accuracy">Validation Accuracy</TabsTrigger>
+                  )}
                 </TabsList>
 
                 <TabsContent value={activeMetric} className="space-y-6">
@@ -326,7 +339,8 @@ export default function ComparisonDashboard({ modelName }: ComparisonDashboardPr
                   <Card>
                     <CardHeader>
                       <CardTitle>
-                        {activeMetric === "loss" ? "Loss" : "Accuracy"} Comparison
+                        {activeMetric === "loss" ? "Validation Loss" : "Validation Accuracy"}{" "}
+                        Comparison
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -339,7 +353,8 @@ export default function ComparisonDashboard({ modelName }: ComparisonDashboardPr
                           />
                           <YAxis
                             label={{
-                              value: activeMetric === "loss" ? "Loss" : "Accuracy",
+                              value:
+                                activeMetric === "loss" ? "Validation Loss" : "Validation Accuracy",
                               angle: -90,
                               position: "insideLeft",
                             }}
