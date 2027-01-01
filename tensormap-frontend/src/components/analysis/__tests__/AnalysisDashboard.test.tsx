@@ -171,7 +171,9 @@ describe("AnalysisDashboard", () => {
     await waitFor(() => {
       expect(screen.getByText("Confusion Matrix")).toBeInTheDocument();
     });
-    expect(screen.queryByText("Fairness audit is not available for this run.")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Fairness audit is not available for this run."),
+    ).not.toBeInTheDocument();
   });
 
   it("mounts regression panel for regression type", async () => {
