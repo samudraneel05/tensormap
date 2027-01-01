@@ -53,3 +53,48 @@ def test_start_training_rejects_persisted_incompatible_metric():
             assert jobs == []
     finally:
         app.dependency_overrides.clear()
+
+
+def test_patch_config_enum_mismatch_error_has_no_repr_leak():
+    """PATCH /model/training-config passes enum members into validation; error text must not leak their repr."""
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    SQLModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        model = ModelBasic(model_name="enum_leak_model", model_type=ProblemType.REGRESSION)
+        session.add(model)
+        session.commit()
+
+    def override_get_db():
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        client = TestClient(app)
+        resp = client.patch(
+            "/api/v1/model/training-config",
+            json={
+                "model_name": "enum_leak_model",
+                "file_id": str(uuid.uuid4()),
+                "target_field": "y",
+                "training_split": 80,
+                "problem_type_id": 2,
+                "optimizer": "adam",
+                "metric": "accuracy",
+                "loss": "mean_squared_error",
+                "epochs": 5,
+                "batch_size": 16,
+            },
+        )
+        assert resp.status_code == 400
+        message = resp.json()["message"]
+        assert "cannot be used for regression" in message
+        assert "<Metric." not in message
+        assert "'accuracy'" in message
+    finally:
+        app.dependency_overrides.clear()

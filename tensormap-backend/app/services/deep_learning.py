@@ -466,11 +466,12 @@ def update_training_config_service(
 
     problem_type_id = config["problem_type_id"]
     loss = config.get("loss") or _default_loss(problem_type_id)
+    optimizer_value = config["optimizer"]
     try:
-        Optimizer(config["optimizer"])
+        Optimizer(optimizer_value)
     except ValueError:
         valid_opts = ", ".join(sorted(o.value for o in Optimizer))
-        return _resp(400, False, f"Optimizer {config['optimizer']!r} is not supported. Choose one of: {valid_opts}.")
+        return _resp(400, False, f"Optimizer '{optimizer_value}' is not supported. Choose one of: {valid_opts}.")
 
     from app.shared.enums import validate_metric_for_problem_type
 
@@ -482,13 +483,13 @@ def update_training_config_service(
         loss_enum = LossFunction(loss)
     except ValueError:
         valid_losses = ", ".join(sorted(fn.value for fn in LossFunction))
-        return _resp(400, False, f"Loss {loss!r} is not supported. Choose one of: {valid_losses}.")
+        return _resp(400, False, f"Loss '{loss}' is not supported. Choose one of: {valid_losses}.")
 
     if loss_enum not in losses_for_problem_type(problem_type_id):
         # A mismatch only fails (or trains to nonsense) at run time, so refuse it here.
         kind = "classification" if losses_for_problem_type(problem_type_id) is CLASSIFICATION_LOSSES else "regression"
         allowed = ", ".join(sorted(x.value for x in losses_for_problem_type(problem_type_id)))
-        return _resp(400, False, f"Loss {loss!r} cannot be used for {kind}. Choose one of: {allowed}.")
+        return _resp(400, False, f"Loss '{loss}' cannot be used for {kind}. Choose one of: {allowed}.")
 
     file_id = config.get("file_id")
     if file_id is None:
