@@ -168,3 +168,13 @@ export function unsubscribeFromJob(jobId) {
 export function cancelJob(jobId) {
   return axios.delete(`${urls.BACKEND_TRAINING_JOB}/${jobId}`);
 }
+
+/**
+ * Delete a finished training job's record and artifacts.
+ *
+ * Same endpoint as cancellation: the backend cancels active jobs and deletes
+ * terminal ones, so this must only be offered for finished runs.
+ */
+export function deleteJob(jobId) {
+  return axios.delete(`${urls.BACKEND_TRAINING_JOB}/${jobId}`);
+}

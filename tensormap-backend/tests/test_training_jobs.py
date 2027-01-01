@@ -265,6 +265,44 @@ def test_cancel_job(client, db_session):
     assert job.status == TrainingStatus.CANCELLED
 
 
+def test_delete_completed_job_removes_record_and_metrics(client, db_session):
+    """DELETE on a terminal job deletes the row; metrics die with it via cascade."""
+    model = _seed_model(db_session, "m1")
+    job = _seed_job(db_session, model.id, TrainingStatus.COMPLETED)
+    db_session.add(TrainingMetric(job_id=job.id, epoch=1, metric_name="loss", metric_value=0.5))
+    db_session.commit()
+
+    resp = client.delete(f"{BASE}/training-job/{job.id}")
+    assert resp.status_code == 204
+
+    assert db_session.get(TrainingJob, job.id) is None
+    remaining = db_session.exec(select(TrainingMetric).where(TrainingMetric.job_id == job.id)).all()
+    assert remaining == []
+
+
+def test_delete_failed_job_removes_record(client, db_session):
+    model = _seed_model(db_session, "m1")
+    job = _seed_job(db_session, model.id, TrainingStatus.FAILED)
+
+    resp = client.delete(f"{BASE}/training-job/{job.id}")
+    assert resp.status_code == 204
+    assert db_session.get(TrainingJob, job.id) is None
+
+
+def test_cancel_running_job_does_not_delete_record(client, db_session):
+    """Cancellation must remain non-destructive: the row survives for resume."""
+    model = _seed_model(db_session, "m1")
+    job = _seed_job(db_session, model.id, TrainingStatus.RUNNING)
+
+    resp = client.delete(f"{BASE}/training-job/{job.id}")
+    assert resp.status_code == 204
+
+    db_session.expire_all()
+    surviving = db_session.get(TrainingJob, job.id)
+    assert surviving is not None
+    assert surviving.status == TrainingStatus.CANCELLED
+
+
 def test_get_job_404(client, db_session):
     # No auth/owner model exists, so unauthorized-access is expressed as 404.
     resp = client.get(f"{BASE}/training-job/missing-id")

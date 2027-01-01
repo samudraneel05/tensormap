@@ -36,6 +36,7 @@ const mockSocket = vi.hoisted(() => ({
 
 vi.mock("../../services/socketService", () => ({
   cancelJob: vi.fn(),
+  deleteJob: vi.fn(),
   getTrainingSocket: () => mockSocket,
 }));
 

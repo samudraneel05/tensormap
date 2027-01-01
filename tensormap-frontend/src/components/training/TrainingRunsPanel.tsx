@@ -22,6 +22,7 @@ interface TrainingRunsPanelProps {
   modelName: string;
   onResume: (run: TrainingRunSummary) => void;
   onCancel: (run: TrainingRunSummary) => void;
+  onDelete: (run: TrainingRunSummary) => void;
 }
 
 function formatStartedAt(value: string | null): string {
@@ -49,6 +50,7 @@ export default function TrainingRunsPanel({
   modelName,
   onResume,
   onCancel,
+  onDelete,
 }: TrainingRunsPanelProps) {
   const analysisBase = `/workspace/${projectId}/analysis?model=${encodeURIComponent(modelName)}`;
 
@@ -142,6 +144,16 @@ export default function TrainingRunsPanel({
                             >
                               Analysis
                             </Link>
+                          )}
+                          {run.status !== "pending" && run.status !== "running" && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy}
+                              onClick={() => onDelete(run)}
+                            >
+                              {busy ? "Deleting..." : "Delete"}
+                            </Button>
                           )}
                         </div>
                       </td>

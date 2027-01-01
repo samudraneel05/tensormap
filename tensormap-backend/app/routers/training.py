@@ -239,12 +239,20 @@ def export_job_metrics_endpoint(
 
 
 @router.delete("/training-job/{job_id}", status_code=204)
-async def cancel_training_job(job: TrainingJob = Depends(get_job_or_404), db: Session = Depends(get_db)) -> Response:
-    """Request cancellation of a job.
+async def cancel_or_delete_training_job(
+    job: TrainingJob = Depends(get_job_or_404), db: Session = Depends(get_db)
+) -> Response:
+    """Cancel an active job, or delete a finished one.
 
-    Only sets status=CANCELLED; the running training loop stops itself at the
-    next epoch boundary via ``CancellationCheckCallback``. Cancelling an
-    already-finished job is a no-op (still 204).
+    For PENDING/RUNNING jobs this requests cancellation: it only sets
+    status=CANCELLED and the running training loop stops itself at the next
+    epoch boundary via ``CancellationCheckCallback``.
+
+    For jobs in a terminal state (COMPLETED/FAILED/CANCELLED) the job record
+    is deleted altogether, along with its metrics (FK cascade) and export
+    artifacts. Tuning sessions referencing the job keep their rows with the
+    link nulled (SET NULL). Before this, finishing jobs could never be
+    removed, so test and failed runs accumulated forever.
     """
     if job.status in (TrainingStatus.PENDING, TrainingStatus.RUNNING):
         transitioned = update_job_status(
@@ -269,6 +277,22 @@ async def cancel_training_job(job: TrainingJob = Depends(get_job_or_404), db: Se
             )
         except Exception:
             logger.warning("Failed to emit cancellation event to room for job %s", job.id)
+        return Response(status_code=204)
+
+    job_id = job.id
+    db.delete(job)
+    db.commit()
+    logger.info("Training job %s deleted", job_id)
+
+    # Export artifacts live outside the database, so clean them up only after
+    # the commit succeeds — mirroring how model deletion handles them.
+    try:
+        from app.services.model_export import delete_exports_for_job_ids
+
+        delete_exports_for_job_ids([job_id])
+    except Exception:
+        logger.warning("Failed to delete export artifacts for job %s", job_id)
+
     return Response(status_code=204)
 
 

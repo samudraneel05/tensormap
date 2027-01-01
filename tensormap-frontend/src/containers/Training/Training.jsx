@@ -48,7 +48,7 @@ import {
 } from "../../services/ModelServices";
 import { getAllFiles } from "../../services/FileServices";
 import { getTrainingJobs } from "../../services/comparisonService";
-import { cancelJob, getTrainingSocket } from "../../services/socketService";
+import { cancelJob, deleteJob, getTrainingSocket } from "../../services/socketService";
 import {
   models as modelListAtom,
   trainingHistory as trainingHistoryAtom,
@@ -122,6 +122,7 @@ export default function Training() {
   const [isHistoryLoading, setIsHistoryLoading] = useState(true);
   const [connectionError, setConnectionError] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState({ open: false, model: null });
+  const [runDeleteConfirm, setRunDeleteConfirm] = useState({ open: false, run: null });
   const [deleteFeedback, setDeleteFeedback] = useState({
     open: false,
     success: false,
@@ -726,6 +727,26 @@ export default function Training() {
     }
   }, []);
 
+  const handleDeleteRunRequest = useCallback((run) => {
+    setRunDeleteConfirm({ open: true, run });
+  }, []);
+
+  const handleDeleteRunConfirm = useCallback(async () => {
+    const { run } = runDeleteConfirm;
+    setRunDeleteConfirm({ open: false, run: null });
+    if (!run) return;
+    setRunsBusyJobId(run.job_id);
+    setRunsError(null);
+    try {
+      await deleteJob(run.job_id);
+      setRunsVersion((value) => value + 1);
+    } catch (error) {
+      setRunsError(error.response?.data?.message ?? error.message ?? "Could not delete the run.");
+    } finally {
+      setRunsBusyJobId(null);
+    }
+  }, [runDeleteConfirm]);
+
   const handleDeleteClick = (model, e) => {
     e.stopPropagation();
     setDeleteConfirm({ open: true, model });
@@ -777,6 +798,32 @@ export default function Training() {
         success={deleteFeedback.success}
         message={deleteFeedback.message}
       />
+      <Dialog
+        open={runDeleteConfirm.open}
+        onOpenChange={(open) => !open && setRunDeleteConfirm({ open: false, run: null })}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete training run</DialogTitle>
+            <DialogDescription>
+              Delete run <strong>{runDeleteConfirm.run?.job_id?.slice(0, 8)}</strong>? Its metrics
+              and exported artifacts will be removed. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setRunDeleteConfirm({ open: false, run: null })}
+            >
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDeleteRunConfirm}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog
         open={deleteConfirm.open}
         onOpenChange={(open) => !open && setDeleteConfirm({ open: false, model: null })}
@@ -1269,6 +1316,7 @@ export default function Training() {
           modelName={selectedModel}
           onResume={handleResumeRun}
           onCancel={handleCancelRun}
+          onDelete={handleDeleteRunRequest}
         />
       )}
 

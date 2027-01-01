@@ -13,6 +13,7 @@ const baseProps = {
   modelName: "demo",
   onResume: vi.fn(),
   onCancel: vi.fn(),
+  onDelete: vi.fn(),
 };
 
 function run(overrides = {}) {
@@ -55,6 +56,21 @@ describe("TrainingRunsPanel", () => {
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(onCancel).toHaveBeenCalledWith(expect.objectContaining({ status: "running" }));
+  });
+
+  it("offers deletion for terminal runs and wires the handler", async () => {
+    const onDelete = vi.fn();
+    renderPanel([run({ status: "completed", resumable: false })], { onDelete });
+
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ job_id: "job-12345678" }));
+  });
+
+  it("does not offer deletion for active runs", () => {
+    renderPanel([run({ status: "running", resumable: false, checkpoint_epoch: null })]);
+
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
   });
 
   it("links a completed run to Analysis", () => {
