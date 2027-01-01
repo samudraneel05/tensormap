@@ -1,5 +1,4 @@
 import { atom, selector } from "recoil";
-import * as strings from "../constants/Strings";
 
 /**
  * Recoil atom holding the list of validated model descriptors.
@@ -49,7 +48,7 @@ export const modelListSelector = selector({
   get: ({ get }) => {
     const history = get(trainingHistory);
     return history.map((m) => ({
-      label: m.model_name + strings.MODEL_EXTENSION,
+      label: m.model_name,
       value: m.model_name,
       id: m.id,
     }));

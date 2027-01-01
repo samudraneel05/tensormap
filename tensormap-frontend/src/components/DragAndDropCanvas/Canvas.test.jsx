@@ -5,7 +5,6 @@ import { MemoryRouter } from "react-router-dom";
 import Canvas from "./Canvas";
 import { getAllModels, saveModel } from "../../services/ModelServices";
 import { trainingHistory as trainingHistoryAtom, modelListSelector } from "../../shared/atoms";
-import * as strings from "../../constants/Strings";
 import {
   getMiniMapNodeColor,
   MINIMAP_NODE_COLORS,
@@ -524,7 +523,7 @@ describe("Canvas — trainingHistory atom shape after saveModel", () => {
 
     expect(latestOptions).toEqual([
       {
-        label: `my_saved_model${strings.MODEL_EXTENSION}`,
+        label: "my_saved_model",
         value: "my_saved_model",
         id: 7,
       },
