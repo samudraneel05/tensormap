@@ -123,6 +123,57 @@ describe("AnalysisDashboard", () => {
     });
   });
 
+  it("hides the fairness audit panel with an explanation for multiclass runs", async () => {
+    const perClass = { precision: 0.9, recall: 0.9, "f1-score": 0.9, support: 10 };
+    const multiclassResponse = {
+      data: {
+        ...mockClassificationResponse.data,
+        confusion_matrix: [
+          [10, 1, 0],
+          [1, 9, 1],
+          [0, 2, 12],
+        ],
+        class_names: ["Class A", "Class B", "Class C"],
+        classification_report: {
+          "Class A": { ...perClass, class: "Class A" },
+          "Class B": { ...perClass, class: "Class B" },
+          "Class C": { ...perClass, class: "Class C" },
+          "macro avg": perClass,
+          "weighted avg": perClass,
+        },
+      },
+    };
+    (axios.get as any).mockImplementation((url: string) => {
+      if (url.includes("roc-curve")) {
+        return Promise.resolve(mockRocCurveResponse);
+      }
+      return Promise.resolve(multiclassResponse);
+    });
+
+    render(<AnalysisDashboard jobId="test-job-123" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Fairness audit is not available for this run.")).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Audit Fairness/)).not.toBeInTheDocument();
+  });
+
+  it("shows the fairness audit panel for binary classification runs", async () => {
+    (axios.get as any).mockImplementation((url: string) => {
+      if (url.includes("roc-curve")) {
+        return Promise.resolve(mockRocCurveResponse);
+      }
+      return Promise.resolve(mockClassificationResponse);
+    });
+
+    render(<AnalysisDashboard jobId="test-job-123" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Confusion Matrix")).toBeInTheDocument();
+    });
+    expect(screen.queryByText("Fairness audit is not available for this run.")).not.toBeInTheDocument();
+  });
+
   it("mounts regression panel for regression type", async () => {
     // First call fails (not classification), second succeeds (regression)
     (axios.get as any)

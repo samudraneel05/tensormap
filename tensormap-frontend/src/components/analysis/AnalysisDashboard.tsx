@@ -269,8 +269,17 @@ export default function AnalysisDashboard({ jobId }: AnalysisDashboardProps) {
           {/* Probability Calibration & Reliability Analysis */}
           <CalibrationCurvePanel jobId={jobId} />
 
-          {/* Algorithmic Fairness Audit */}
-          <FairnessAuditPanel jobId={jobId} features={featureImportanceData?.features || []} />
+          {/* Algorithmic Fairness Audit — binary classification only */}
+          {(confusionData?.class_names?.length ?? 0) === 2 ? (
+            <FairnessAuditPanel jobId={jobId} features={featureImportanceData?.features || []} />
+          ) : (
+            <div className="border border-dashed rounded-lg p-6 text-center text-gray-500">
+              <p className="text-sm font-medium">Fairness audit is not available for this run.</p>
+              <p className="text-xs text-gray-400 mt-1">
+                Fairness auditing is currently only supported for binary classification models.
+              </p>
+            </div>
+          )}
 
           {/* Neural Network Layer Health & Weight Diagnostics */}
           <LayerHealthPanel jobId={jobId} />
